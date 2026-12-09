@@ -39,6 +39,7 @@
     "format:check": "oxfmt --check src __tests__"
   },
   "dependencies": {
-    "tslib": "~2.8.1"
+    "tslib": "~2.8.1",
+    "zod": "^4.6.7"
   }
 }
