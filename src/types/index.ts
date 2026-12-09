@@ -21,5 +21,6 @@ export interface AppConfig {
 export enum LogLevel {
     Debug = "debug",
     Info = "info",
-    Warn = "error"
+    Warn = "warn",
+    Error = "error",
 }
