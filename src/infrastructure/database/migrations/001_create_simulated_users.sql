@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS user_status_history (
 CREATE TABLE IF NOT EXISTS user_credentials (
     simulation_user_id TEXT PRIMARY KEY,
     encrypted_password TEXT NOT NULL,
+    credential_version INTEGER NOT NULL DEFAULT 1,
     FOREIGN KEY(simulation_user_id)
       REFERENCES simulated_users(simulation_user_id)
 );
