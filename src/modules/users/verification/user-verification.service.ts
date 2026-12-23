@@ -8,7 +8,7 @@ export class UserVerificationService {
     private readonly gridx: GridXClient,
   ) {}
 
-  async verify(simulationUserId: string): Promise<boolean> {
+  async verify(simulationUserId: string, otp: string): Promise<boolean> {
     const user = this.repository.findBySimulationUserId(
       simulationUserId,
     );
@@ -21,7 +21,7 @@ export class UserVerificationService {
       throw new Error("User is not awaiting verification");
     }
 
-    const result = await this.gridx.verify(user.gridxUserId);
+    const result = await this.gridx.verify(user.email, otp);
 
     if (!result.verified) {
       return false;
