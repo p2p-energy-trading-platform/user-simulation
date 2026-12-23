@@ -53,4 +53,12 @@ export class GridXGrpcClient implements GridXClient {
       role: result.role,
     };
   }
+
+  async cleanupAccount(userId: string): Promise<boolean> {
+    const result = await this.auth.logoutAll(
+      {},
+      { headers: { "x-gridx-user-id": userId } },
+    );
+    return result.success;
+  }
 }
