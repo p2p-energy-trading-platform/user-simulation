@@ -1,73 +1,56 @@
-
+import { createClient } from "@connectrpc/connect";
+import { createGrpcTransport } from "@connectrpc/connect-node";
+import { AuthService } from "@p2p-energy-trading-platform/typescript-sdk/gen/gridx/auth/v1/auth_pb";
 import type {
   GridXClient,
   GridXRegistrationResult,
   GridXVerificationResult,
 } from "./gridx.types.js";
-
 import type { CreateSimulatedUserInput } from "../../modules/users/user.types.js";
 
-export class GridXHttpClient implements GridXClient {
-  constructor(
-    private readonly baseUrl: string,
-    private readonly apiKey?: string,
-  ) {}
+export class GridXGrpcClient implements GridXClient {
+  private readonly auth;
 
-  private async request<T>(
-    path: string,
-    options: RequestInit = {},
-  ): Promise<T> {
-    const response = await fetch(
-      `${this.baseUrl}${path}`,
-      {
-        ...options,
-        headers: {
-          "Content-Type": "application/json",
-          ...(this.apiKey
-            ? { "X-API-Key": this.apiKey }
-            : {}),
-          ...options.headers,
-        },
-        signal: AbortSignal.timeout(10_000),
-      },
-    );
-
-    if (!response.ok) {
-      throw new Error(
-        `GridX API error: ${response.status}`,
-      );
-    }
-
-    return response.json() as Promise<T>;
+  constructor(baseUrl: string) {
+    const transport = createGrpcTransport({
+      baseUrl,
+    });
+    this.auth = createClient(AuthService, transport);
   }
 
   async register(
     input: CreateSimulatedUserInput,
   ): Promise<GridXRegistrationResult> {
-    // Replace with the actual account-registration route.
-    return this.request("/REPLACE_WITH_REGISTRATION_ROUTE", {
-      method: "POST",
-      body: JSON.stringify(input),
+    const result = await this.auth.register({
+      name: input.name,
+      email: input.email,
+      password: input.password,
     });
+
+    return {
+      userId: result.userId,
+      accountStatus: result.status,
+      requiresVerification: true,
+    };
   }
 
   async verify(
-    userId: string,
+    email: string,
+    otp: string,
   ): Promise<GridXVerificationResult> {
-    // Replace with the actual verification mechanism.
-    return this.request(
-      `/REPLACE_WITH_VERIFICATION_ROUTE/${encodeURIComponent(userId)}`,
-    );
+    const result = await this.auth.verifyEmail({ email, otp });
+    return {
+      verified: result.success,
+      accountStatus: result.success ? "ACTIVE" : "PENDING",
+    };
   }
 
   async getUser(userId: string) {
-    // Replace with the actual account retrieval route.
-    return this.request<{
-      userId: string;
-      accountStatus: string;
-      role: string;
-    }>(
-      `/REPLACE_WITH_USER_ROUTE/${encodeURIComponent(userId)}`,
-    );
+    const result = await this.auth.getUser({ userId });
+    return {
+      userId: result.userId,
+      accountStatus: result.status,
+      role: result.role,
+    };
   }
 }
