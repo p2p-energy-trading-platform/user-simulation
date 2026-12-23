@@ -41,6 +41,11 @@ const db = new Database(databasePath);
 db.pragma("foreign_keys = ON");
 db.exec(fs.readFileSync(new URL("../src/infrastructure/database/migrations/001_create_simulated_users.sql", import.meta.url), "utf8"));
 db.exec(fs.readFileSync(new URL("../src/infrastructure/database/migrations/002_secure_credentials_and_assignments.sql", import.meta.url), "utf8"));
+try {
+  db.exec(fs.readFileSync(new URL("../src/infrastructure/database/migrations/003_isolation_and_cleanup.sql", import.meta.url), "utf8"));
+} catch (error) {
+  if (!String(error).includes("duplicate column name")) throw error;
+}
 
 const transport = createGrpcTransport({ baseUrl: authUrl });
 const auth = createClient(AuthService, transport);
