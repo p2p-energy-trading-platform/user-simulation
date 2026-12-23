@@ -29,4 +29,6 @@ export interface GridXClient {
     accountStatus: string;
     role: string;
   }>;
+
+  cleanupAccount(userId: string): Promise<boolean>;
 }
