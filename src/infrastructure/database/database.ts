@@ -15,15 +15,16 @@ export class UserDatabase {
   }
 
   private migrate(): void {
-    const migration = readFileSync(
-      new URL(
-        "./migrations/001_create_simulated_users.sql",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-
-    this.db.exec(migration);
+    for (const migrationName of [
+      "001_create_simulated_users.sql",
+      "002_secure_credentials_and_assignments.sql",
+    ]) {
+      const migration = readFileSync(
+        new URL(`./migrations/${migrationName}`, import.meta.url),
+        "utf8",
+      );
+      this.db.exec(migration);
+    }
   }
 
   get connection(): Database.Database {
