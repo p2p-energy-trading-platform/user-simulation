@@ -9,6 +9,10 @@ const configSchema = z.object({
         .default("development"),
     port: z.coerce.number().int().min(1).max(65535).default(3000),
     logLevel: z.nativeEnum(LogLevel).default(LogLevel.Info),
+    databasePath: z.string().default("data/simulation.sqlite"),
+    gridxAuthUrl: z.string().url().default("http://127.0.0.1:50051"),
+    approvedAuthUrls: z.string().default("http://127.0.0.1:50051,http://localhost:50051"),
+    allowProduction: z.string().default("false"),
         
 });
 
@@ -21,6 +25,10 @@ function loadConfig(): AppConfig {
         environment: process.env.NODE_ENV,
         port: process.env.PORT,
         logLevel: process.env.LOG_LEVEL,
+        databasePath: process.env.SIMULATION_DATABASE,
+        gridxAuthUrl: process.env.GRIDX_AUTH_GRPC_URL,
+        approvedAuthUrls: process.env.GRIDX_APPROVED_AUTH_URLS,
+        allowProduction: process.env.SIMULATION_ALLOW_PRODUCTION,
         
     });
 
@@ -32,7 +40,15 @@ function loadConfig(): AppConfig {
 
     }
 
-    return Object.freeze(result.data);
+    const parsed = result.data;
+    return Object.freeze({
+        ...parsed,
+        allowProduction: parsed.allowProduction.toLowerCase() === "true",
+        approvedAuthUrls: parsed.approvedAuthUrls
+            .split(",")
+            .map((url) => url.trim())
+            .filter(Boolean),
+    });
 
 }
 
