@@ -1,19 +1,13 @@
-/**
- * Some predefined delay values (in milliseconds).
- */
+import { pathToFileURL } from "node:url";
+import { Application } from "./app.js";
+import { logger } from "./logger/index.js";
+
 export enum Delays {
   Short = 500,
   Medium = 2000,
   Long = 5000,
 }
 
-/**
- * Returns a Promise<string> that resolves after a given time.
- *
- * @param {string} name - A name.
- * @param {number} [delay=Delays.Medium] - A number of milliseconds to delay resolution of the Promise.
- * @returns {Promise<string>}
- */
 function delayedHello(
   name: string,
   delay: number = Delays.Medium,
@@ -23,12 +17,39 @@ function delayedHello(
   );
 }
 
-// Below is an example of how to use Oxlint errors suppression.
-// This is a demo of suppression syntax, not a pattern to copy
-// Read more at https://oxc.rs/docs/guide/usage/linter/ignore-comments.html
+export async function greeter(name: string): Promise<string> {
+  return delayedHello(name, Delays.Long);
+}
 
-// oxlint-disable-next-line typescript/explicit-function-return-type, typescript/no-explicit-any
-export async function greeter(name: any) {
-  // The name parameter should be of type string. Any is used only to trigger the rule.
-  return await delayedHello(name, Delays.Long);
+export async function run(): Promise<void> {
+  const application = new Application();
+  let stopping = false;
+  let heartbeat: NodeJS.Timeout | undefined;
+
+  const stop = async (): Promise<void> => {
+    if (stopping) return;
+    stopping = true;
+    await application.stop();
+    if (heartbeat) clearInterval(heartbeat);
+  };
+
+  process.once("SIGINT", () => void stop());
+  process.once("SIGTERM", () => void stop());
+
+  await application.start();
+  logger.info("Standalone user simulation is running");
+  heartbeat = setInterval(() => undefined, 60_000);
+}
+
+const isEntrypoint =
+  process.argv[1] !== undefined &&
+  import.meta.url === pathToFileURL(process.argv[1]).href;
+
+if (isEntrypoint) {
+  run().catch((error) => {
+    logger.error("Standalone user simulation failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    process.exitCode = 1;
+  });
 }
