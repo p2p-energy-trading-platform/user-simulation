@@ -15,6 +15,10 @@ export interface AppConfig {
     readonly environment: Environment;
     readonly port: number;
     readonly logLevel: LogLevel;
+    readonly databasePath: string;
+    readonly gridxAuthUrl: string;
+    readonly approvedAuthUrls: readonly string[];
+    readonly allowProduction: boolean;
 }
 
 

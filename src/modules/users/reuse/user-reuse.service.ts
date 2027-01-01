@@ -26,4 +26,26 @@ export class UserReuseService {
   ): boolean {
     return this.findReusableUsers(role, count).length >= count;
   }
+
+  assignUsers(
+    role: GridXRole,
+    count: number,
+    executionId: string,
+  ) {
+    const users = this.findReusableUsers(role, count);
+    if (users.length !== count) {
+      throw new Error(`Only ${users.length} eligible ${role} users are available`);
+    }
+
+    for (const user of users) {
+      this.repository.assign(user.simulationUserId, executionId, role);
+    }
+    return users;
+  }
+
+  releaseUsers(simulationUserIds: string[]): void {
+    for (const id of simulationUserIds) {
+      this.repository.release(id);
+    }
+  }
 }

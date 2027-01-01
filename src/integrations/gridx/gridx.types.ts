@@ -18,7 +18,8 @@ export interface GridXClient {
   ): Promise<GridXRegistrationResult>;
 
   verify(
-    userId: string,
+    email: string,
+    otp: string,
   ): Promise<GridXVerificationResult>;
 
   getUser(
@@ -28,4 +29,6 @@ export interface GridXClient {
     accountStatus: string;
     role: string;
   }>;
+
+  cleanupAccount(userId: string): Promise<boolean>;
 }

@@ -1,0 +1,7 @@
+version: "3"
+
+tasks:
+  provision-users:
+    desc: Provision dedicated simulated users in GridX Auth and local SQLite
+    cmds:
+      - pnpm run provision-users -- {{.CLI_ARGS}}

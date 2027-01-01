@@ -141,9 +141,57 @@ export class UserRepository {
 
   closeAssignment(id: string): void {
     this.db.prepare(`
-      DELETE FROM user_assignments
+      DELETE FROM user_assignments_v2
       WHERE simulation_user_id = ?
     `).run(id);
+  }
+
+  assign(
+    id: string,
+    executionId: string,
+    scenarioRole?: string,
+  ): void {
+    const assign = this.db.transaction(() => {
+      const user = this.findBySimulationUserId(id);
+      if (!user) throw new Error("Simulated user not found");
+      if (user.managementStatus !== "ACTIVE") {
+        throw new Error(`User ${id} is not available`);
+      }
+
+      const existing = this.db.prepare(`
+        SELECT simulation_user_id
+        FROM user_assignments_v2
+        WHERE simulation_user_id = ?
+      `).get(id);
+      if (existing) throw new Error(`User ${id} is already assigned`);
+
+      this.updateStatus(id, "IN_USE", `Assigned to execution ${executionId}`);
+      this.db.prepare(`
+        INSERT INTO user_assignments_v2 (
+          simulation_user_id, execution_id, scenario_role, assigned_at
+        ) VALUES (?, ?, ?, ?)
+      `).run(id, executionId, scenarioRole ?? null, new Date().toISOString());
+    });
+
+    assign();
+  }
+
+  release(id: string): void {
+    const release = this.db.transaction(() => {
+      const user = this.findBySimulationUserId(id);
+      if (!user) throw new Error("Simulated user not found");
+      if (user.managementStatus !== "IN_USE") {
+        throw new Error(`User ${id} is not in use`);
+      }
+
+      this.db.prepare(`
+        DELETE FROM user_assignments_v2
+        WHERE simulation_user_id = ?
+      `).run(id);
+      this.updateStatus(id, "ACTIVE", "Released from execution");
+    });
+
+    release();
   }
 
   updateGridXId(
